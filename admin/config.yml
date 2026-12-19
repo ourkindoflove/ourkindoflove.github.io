@@ -1,0 +1,212 @@
+backend:
+  name: github
+  # 원고가 있는 비공개 레포. 공개 레포 ourkindoflove.github.io 에는 완성된 화면만 올라간다.
+  repo: ourkindoflove/SL-blog
+  branch: main
+
+media_folder: "assets/img/posts"
+public_folder: "/assets/img/posts"
+
+# 그림을 올릴 때 크기를 줄여 WebP로 바꿔 저장해요(긴 변 2048px, 품질 85). 작은 그림은 키우지 않아요.
+# GIF·SVG는 그대로 올라가요(움짤이 멈추지 않게 PNG·JPEG만 바꿔요). 파일 이름은 영문·숫자로 정리해요.
+media_libraries:
+  default:
+    config:
+      max_file_size: 30000000
+      slugify_filename: true
+      transformations:
+        png:
+          format: webp
+          quality: 85
+          width: 2048
+          height: 2048
+        jpeg:
+          format: webp
+          quality: 85
+          width: 2048
+          height: 2048
+
+collections:
+  # 「전체 글」은 _posts 의 글 전부예요. 아래 작품별 목록(세연과 나, 하니엘, 예브게니, 페이튼과 케리스)은 같은 폴더의 같은 파일을
+  # 카테고리로 걸러서 보여 줄 뿐이라, 글 파일이 옮겨지거나 머리말이 바뀌지 않아요.
+  # 작품별 목록은 이 칸 묶음을 YAML 앵커(&posts)로 그대로 가져다 써요. 여기를 고치면 작품별 목록도 함께 바뀌어요.
+  # 이름(posts)은 미리보기(admin/preview.js)와 시험(.github/editor-test)이 쓰니 바꾸지 않아요.
+  - &posts
+    name: "posts"
+    label: "전체 글"
+    folder: "_posts"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{fields.slug}}"
+    # 글 목록: 제목(날짜), 최신 글이 위로. 초안만 모아 보기·연도별로 묶어 보기.
+    # 초안과 비밀글은 제목 앞에 [초안], [비밀글]이 붙어요. ternary 는 칸이 아예 없는 글에서는 아무것도 적지 않아요.
+    # 그래서 published 가 없는 옛 글(공개 글)에는 [초안]이, secret 이 없는 글에는 [비밀글]이 붙지 않아요.
+    summary: "{{published | ternary('', '[초안] ')}}{{secret | ternary('[비밀글] ', '')}}{{title}} ({{date | date('YYYY-MM-DD')}})"
+    sortable_fields:
+      fields: [date, title]
+      default:
+        field: date
+        direction: descending
+    # 걸러 보기는 다섯 목록(전체 글과 작품별 목록)이 모두 이 묶음을 그대로 가져다 써요(<<: *posts).
+    # 여러 개를 고르면 모두 맞는 글만 보여요. 목록 칸(태그)은 그 가운데 하나라도 맞으면 맞는 것으로 쳐요.
+    view_filters: &view_filters
+      filters:
+        - name: drafts
+          label: "초안만"
+          field: published
+          pattern: false
+        # published 칸이 아예 없는 옛 글도 블로그에는 공개 글이라 함께 보여요(false 만 빼요).
+        # 비밀글도 published 가 켜져 있으면 여기 나와요. 목록에서 [비밀글]이 붙어 있어요.
+        - name: public
+          label: "공개된 글만"
+          field: published
+          ne: false
+        - name: secret
+          label: "비밀글만"
+          field: secret
+          pattern: true
+        # 아카라이브(챗챈)에서 옮겨 온 글에는 「챗챈 2024」 같은 태그가 있어요. 태그 하나라도 맞으면 보여요.
+        - name: chatchan
+          label: "챗챈에서 온 글만"
+          field: tags
+          pattern: "^챗챈 "
+        # 수이가 혼자 보려고 붙이는 태그예요. 공개하기 전에 떼요.
+        - name: adult
+          label: "성인 표시가 붙은 글"
+          field: tags
+          pattern: "^성인 표시$"
+        # description 칸이 아예 없는 글(옮겨 온 초안)과 빈 글자('')인 글을 함께 찾아요.
+        # Sveltia 의 empty: true 는 칸이 없거나, null 이거나, 빈 글자일 때 맞아요(띄어쓰기만 있는 것은 빈 칸으로 치지 않아요).
+        - name: nodesc
+          label: "설명이 빈 글"
+          field: description
+          empty: true
+        # 글의 종류(kind). 칸이 없거나 빈 글은 이야기라서 「이야기만」은 두지 않았어요.
+        - name: piece
+          label: "조각만"
+          field: kind
+          pattern: "^piece$"
+        - name: note
+          label: "여백만"
+          field: kind
+          pattern: "^note$"
+    view_groups:
+      groups:
+        - name: year
+          label: "연도"
+          field: date
+          pattern: "\\d{4}"
+    # 편집 화면 오른쪽 미리보기는 admin/preview.js가 본문 HTML을 블로그처럼 그려요.
+    # 본문 칸은 admin/body-editor.js가 그려요(보이는 대로 고치기, HTML, 찾아 바꾸기, 그림 넣기).
+    # 「블로그에서 보기」 링크는 영문 슬러그가 있는 글에서 써요.
+    preview_path: "/posts/{{fields.slug}}/"
+    # 칸마다 붙은 &field_… 은 작품별 목록이 같은 칸을 가져다 쓰는 이름표예요.
+    fields:
+      - &field_title {label: "제목", name: "title", widget: "string"}
+      # 슬러그는 글 파일 이름과 주소가 돼요. 파일 이름은 영문(ASCII)만 쓰는 약속이라
+      # BlogPush 의 SLUG_RE(logpapa-blog src/blog-plugin/post.js)와 같은 규칙으로 막아요.
+      - &field_slug
+        label: "영문 슬러그"
+        name: "slug"
+        widget: "string"
+        pattern: ['^[A-Za-z0-9][A-Za-z0-9_-]*$', "영문, 숫자, -, _ 만 쓸 수 있어요. 첫 글자는 영문이나 숫자로 적어요. 예: wind-chime"]
+        hint: "글 주소의 /posts/ 뒤에 들어가는 이름이에요. 예: Interview. 이미 올린 글에서 바꾸면 주소가 바뀌어요. 그러면 기억해 둔 읽던 자리와 예전 링크가 맞지 않고, BlogPush의 「다시 보내기」도 이 글을 찾지 못해요."
+      - &field_date {label: "날짜", name: "date", widget: "datetime", format: "YYYY-MM-DD HH:mm:ss +0900"}
+      - &field_categories {label: "카테고리", name: "categories", widget: "list", default: ["SL"]}
+      - &field_tags {label: "태그", name: "tags", widget: "list", required: false}
+      # 글의 종류(_plugins/post-kinds.rb). 파일에는 영어 값을 적고, 블로그 화면의 이름은 _data/locales/ko-KR.yml 의 kinds 예요.
+      # 같은 작품 안에서 이전·다음 단추는 같은 종류끼리 잇고, 작품 페이지의 차례는 종류별로 나뉘어요.
+      # 처음 값(default)을 두지 않았어요. 칸이 없는 옛 글을 저장하면 `kind: ''` 한 줄만 더해지고, 빈 값은 이야기로 쳐요.
+      # (Sveltia 는 칸이 없는 글을 열 때 이 칸을 처음 값으로 채워서, default 가 있으면 저장할 때 그 값을 적어요.)
+      # 칸을 더한 자리는 태그 아래예요. Sveltia 는 칸 차례대로 머리말을 적으니, 다른 칸의 차례는 바꾸지 않았어요.
+      - &field_kind
+        label: "종류"
+        name: "kind"
+        widget: "select"
+        required: false
+        options:
+          - {label: "이야기", value: "story"}
+          - {label: "조각", value: "piece"}
+          - {label: "여백", value: "note"}
+        hint: "이야기는 메인 이야기, 조각은 한 번에 끝나는 짧은 이야기, 여백은 이야기에 붙이는 글쓴이의 글(올렸던 곳에 대한 찬사, 프롬프트 후기 같은 것)이에요. 비워 두면 이야기예요. 이전·다음 글은 같은 작품의 같은 종류끼리 이어져요."
+      - &field_description {label: "한 줄 설명", name: "description", widget: "string", required: false, hint: "비워 두면 글 목록에 본문 첫머리가 나와요."}
+      # 「비밀글」을 「공개」 위에 둬요. 공개를 먼저 켜고 저장하면 잠기지 않은 채로 나가니, 위에서부터 켜면 안전한 차례가 돼요.
+      - &field_secret {label: "비밀글", name: "secret", widget: "boolean", default: false, required: false, hint: "켜면 암호로 잠가서 올려요. 목록, 검색, 서가에는 나오지 않고 「비밀글」(/locked/)에서 암호를 넣어야 열려요."}
+      - &field_published {label: "공개", name: "published", widget: "boolean", default: true, required: false, hint: "끄면 초안이에요. 블로그에 보이지 않아요(블로그로 보내기 플러그인은 기본으로 초안으로 올려요). 잠가서 올릴 글은 위의 「비밀글」을 먼저 켜 주세요."}
+      - &field_pin {label: "맨 위 고정", name: "pin", widget: "boolean", required: false, hint: "켜면 블로그 첫 화면 맨 위에 고정돼요."}
+      - &field_image {label: "대표 그림", name: "image", widget: "image", required: false, hint: "글 목록의 미리보기 그림이에요. 글 맨 위에도 크게 보여요. 비워 두면 없어요."}
+      - &field_illust
+        label: "삽화"
+        label_singular: "삽화"
+        name: "illust"
+        widget: "list"
+        required: false
+        thumbnail: "image"
+        hint: "여기 올린 순서대로 본문에 [삽화1], [삽화2]…라고 쓰면 그 자리에 그림이 들어가요. 순서를 바꾸면 번호도 바뀌어요."
+        fields:
+          - {label: "그림", name: "image", widget: "image"}
+          - {label: "그림 설명", name: "alt", widget: "string", required: false, hint: "그림을 못 볼 때 읽히는 글이에요. 화면 읽기 프로그램도 읽어요."}
+          - {label: "폭(%)", name: "width", widget: "number", value_type: "int", min: 10, max: 100, required: false, hint: "비우면 원래 크기(본문 폭까지)."}
+      - &field_body {label: "본문", name: "body", widget: "bloghtml", hint: "「보이는 대로」에서 글자를 눌러 고치고, 「HTML」에서 원문을 고쳐요. 고친 곳 말고는 원문을 한 글자도 바꾸지 않아요. 그림은 넣을 자리를 누른 뒤 「그림 넣기」, 또는 위 「삽화」에 올리고 [삽화1]처럼 써요. 본문의 그림을 누르면 크기(폭)를 바꿀 수 있어요."}
+
+  # 작품별 목록. 「전체 글」의 설정을 통째로 가져오고(<<: *posts), 다른 것만 다시 적어요.
+  # filter: 카테고리 목록에 그 작품이 들어 있는 글만 보여요. 「새로 만들기」는 카테고리 칸이 그 작품으로 채워져 시작해요.
+  # 다른 작품으로 카테고리를 바꿔 저장한 글은 이 목록에서 빠지고 그 작품의 목록과 「전체 글」에 나와요.
+  # 새 작품이 생기면 아래 하나를 본떠 더하고, 「작품 서가」에도 책을 더해요.
+  - <<: *posts
+    name: "work-sl"
+    label: "세연과 나"
+    filter: {field: categories, value: "SL"}
+  # 걸러 보기는 다섯 목록이 모두 같아요(위 &view_filters). 2026-12-19부터 하니엘, 예브게니, 페이튼과 케리스에도 「챗챈에서 온 글만」이 있어요.
+  # 칸 목록은 「전체 글」과 같은 칸을 같은 차례로 가져다 쓰고, 카테고리 칸의 처음 값만 달라요.
+  - <<: *posts
+    name: "work-haniel"
+    label: "하니엘"
+    filter: {field: categories, value: "Haniel"}
+    view_filters: *view_filters
+    fields: [*field_title, *field_slug, *field_date, {<<: *field_categories, default: ["Haniel"]}, *field_tags, *field_kind, *field_description, *field_secret, *field_published, *field_pin, *field_image, *field_illust, *field_body]
+  - <<: *posts
+    name: "work-yevgeniy"
+    label: "예브게니"
+    filter: {field: categories, value: "Yevgeniy"}
+    view_filters: *view_filters
+    fields: [*field_title, *field_slug, *field_date, {<<: *field_categories, default: ["Yevgeniy"]}, *field_tags, *field_kind, *field_description, *field_secret, *field_published, *field_pin, *field_image, *field_illust, *field_body]
+  - <<: *posts
+    name: "work-mcclelland"
+    label: "페이튼과 케리스"
+    filter: {field: categories, value: "McClelland"}
+    view_filters: *view_filters
+    fields: [*field_title, *field_slug, *field_date, {<<: *field_categories, default: ["McClelland"]}, *field_tags, *field_kind, *field_description, *field_secret, *field_published, *field_pin, *field_image, *field_illust, *field_body]
+
+  # 첫 화면의 작품 서가와 작품 페이지(_data/works.yml). 작품마다 책 한 권이에요.
+  # 이 파일은 맨 위가 목록이라 root: true 로 고쳐요. 편집 화면에서 저장하면 파일 안의 주석은 사라지니,
+  # 설명은 여기 hint 에 적어 둬요.
+  - name: "shelf"
+    label: "작품 서가"
+    files:
+      - name: "works"
+        label: "작품 서가"
+        file: "_data/works.yml"
+        fields:
+          - label: "작품"
+            label_singular: "작품"
+            name: "works"
+            widget: "list"
+            root: true
+            summary: "{{title}} ({{key}})"
+            hint: "첫 화면 서가에 놓이는 책이에요. 위에 있는 작품이 왼쪽에 놓여요. 그 카테고리의 글이 하나도 없으면 서가에 나오지 않아요."
+            fields:
+              - {label: "카테고리 이름", name: "key", widget: "string", hint: "이 작품의 글에 적는 카테고리와 글자 하나까지 똑같이 적어요. 예: SL"}
+              - {label: "표지 제목", name: "title", widget: "string"}
+              - {label: "표지 윗줄", name: "kicker", widget: "string", required: false, hint: "제목 위의 작은 글이에요. 예: 세연과 나"}
+              - {label: "소개", name: "intro", widget: "text", required: false, hint: "한두 줄이 보기 좋아요. 작품 속 한마디를 그대로 적어도 돼요."}
+              - {label: "말한 사람", name: "by", widget: "string", required: false, hint: "소개가 작품 속 한마디일 때, 누가 어디서 한 말인지 적으면 작은 줄로 붙어요. 예: 세연, 속초에서. 비워 두면 안 나와요."}
+              - label: "표지 색"
+                name: "tone"
+                widget: "select"
+                default: "love"
+                options:
+                  - {label: "분홍과 파랑 (밤에는 남색과 분홍)", value: "love"}
+                  - {label: "짙은 자주", value: "ruins"}
+                  - {label: "연보라", value: "wing"}
+                  - {label: "황야의 마른 풀빛", value: "moor"}
+                hint: "새 색이 필요하면 Claude에게 말해 주세요. 색을 정하는 몇 줄을 더해야 해요."
