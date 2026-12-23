@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <!-- 편집 화면 미리보기 칸의 유튜브 상자(admin/preview.js가 씀).
+         미리보기 칸은 blob: 주소의 문서라서, 거기서 바로 부른 유튜브에는 Referer가 붙지 않고 유튜브는 재생을 거절한다.
+         이 페이지는 블로그와 같은 주소에 있어서, 여기서 부르는 유튜브에는 블로그 주소(origin)가 Referer로 붙는다.
+         받는 것은 영상 번호(v, 영문·숫자·-·_ 11자)와 시작 초(start, 숫자)뿐이다. 주소를 받지 않고 유튜브 주소는 여기서 만든다.
+         그래서 다른 사이트를 띄우거나 다른 곳으로 보내는 데 쓸 수 없다. 아래 CSP도 유튜브 말고는 아무것도 부르지 못하게 막는다.
+         스크립트는 옆의 yt.js 하나뿐이다(CSP 'self'). 시험은 .github/editor-test/more.js 의 「미리보기의 유튜브」. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://www.youtube.com https://www.youtube-nocookie.com; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>YouTube</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #ccc; font: 14px/1.5 sans-serif; }
+      iframe { display: block; width: 100%; height: 100%; border: 0; }
+      p { margin: 1em; }
+    </style>
+  </head>
+  <body>
+    <script src="yt.js"></script>
+  </body>
+</html>
